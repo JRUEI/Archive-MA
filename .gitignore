@@ -41,8 +41,16 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# claude code (本機設定，不進版控)
-/.claude/
+# claude code (本機設定，不進版控；只放行精修 skill 和校對 agent)
+/.claude/*
+!/.claude/skills/
+/.claude/skills/*
+!/.claude/skills/refine-subtitles/
+/.claude/skills/refine-subtitles/*
+!/.claude/skills/refine-subtitles/SKILL.md
+!/.claude/agents/
+/.claude/agents/*
+!/.claude/agents/subtitle-proofreader.md
 
 # lyrics for local reference only (public repo)
 /docs/glossary/lyrics/
