@@ -18,6 +18,8 @@
     "typecheck": "tsc --noEmit",
     "validate:content": "node scripts/validate-content.mjs",
     "subtitles:check": "node scripts/check-subtitle.mjs",
+    "editor": "node tools/subtitle-editor/server.mjs --open",
+    "editor:check": "node tools/subtitle-editor/check.mjs",
     "verify": "npm run lint && npm run typecheck && npm run build"
   },
   "dependencies": {

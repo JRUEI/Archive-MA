@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>字幕編輯器 使用說明</title>
+<style>
+:root {
+  --bg: #14161a; --panel: #1b1e24; --panel2: #22262e; --line: #2f343e; --text: #e6e8ec; --dim: #8b93a1;
+  --accent: #4da3ff; --ok: #46c28a; --err: #ff6b6b; --warn: #f2c14e;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.7 system-ui, "Microsoft JhengHei", sans-serif; }
+.wrap { max-width: 880px; margin: 0 auto; padding: 32px 16px 80px; }
+h1 { font-size: 28px; line-height: 1.3; margin: 0 0 6px; }
+h2 { font-size: 20px; margin: 48px 0 12px; padding-top: 8px; border-top: 1px solid var(--line); }
+h3 { font-size: 15px; margin: 24px 0 8px; color: var(--dim); font-weight: 600; }
+p { margin: 8px 0; }
+.lead { color: var(--dim); margin: 0 0 20px; }
+a { color: var(--accent); }
+code, kbd, .mono { font-family: ui-monospace, Consolas, monospace; }
+code { background: var(--panel2); border: 1px solid var(--line); border-radius: 4px; padding: 1px 6px; font-size: .9em; }
+kbd { display: inline-block; min-width: 1.9em; text-align: center; background: var(--panel2); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 6px; font-size: 12px; line-height: 1.7; } /* 跟編輯器畫面上的鍵帽同大 */
+.dim { color: var(--dim); }
+
+nav { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0 0 8px; padding: 0; list-style: none; }
+nav a { display: block; padding: 3px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--text); text-decoration: none; font-size: 13px; }
+nav a:hover { border-color: var(--accent); }
+
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; counter-reset: s; }
+.steps li { --pad: 12px; --lh: calc(15px * 1.7); counter-increment: s; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: var(--pad) 16px var(--pad) 52px; position: relative; }
+/* 數字的行高、起點和第一行字用同一組數值，兩者的中心線就是同一條 */
+.steps li::before { content: counter(s); position: absolute; left: 16px; top: var(--pad); font: 700 20px/var(--lh) ui-monospace, Consolas, monospace; color: var(--accent); }
+.steps b { display: block; }
+
+.note { background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 6px; padding: 8px 14px; margin: 14px 0; }
+.note.warn { border-left-color: var(--warn); }
+.note.err { border-left-color: var(--err); }
+
+table { width: 100%; border-collapse: collapse; margin: 6px 0 4px; }
+th, td { text-align: left; vertical-align: top; padding: 7px 10px; border-bottom: 1px solid var(--line); }
+th { font-size: 12px; font-weight: 600; color: var(--dim); }
+td:first-child { width: 11.5em; white-space: nowrap; }
+td:first-child kbd + kbd { margin-left: 3px; }
+
+/* 畫面示意：照編輯器的格局畫的線框 */
+.map { display: grid; grid-template-rows: auto 120px 56px auto; gap: 6px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px; font-size: 12px; margin: 14px 0 8px; }
+.map > div, .map section > div { border: 1px dashed var(--line); border-radius: 4px; padding: 6px 8px; background: var(--bg); }
+.map b { color: var(--accent); }
+.map section { display: grid; grid-template-columns: 42fr 58fr; gap: 6px; min-height: 0; }
+.map .col { display: grid; grid-template-rows: 1fr auto; gap: 6px; padding: 0; border: 0; background: none; }
+.map .col > div { border: 1px dashed var(--line); border-radius: 4px; padding: 6px 8px; background: var(--bg); }
+.map .tl { display: flex; align-items: center; gap: 6px; padding: 6px 8px; }
+.blk { height: 26px; border-radius: 3px; border: 1px solid #3b4252; background: #2a3140; }
+.blk.s { background: #2d5a8c; border-color: var(--accent); }
+.blk.w { border-color: var(--warn); }
+.blk.e { background: #5a2a30; border-color: var(--err); }
+.legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 4px 20px; margin: 10px 0; padding: 0; list-style: none; color: var(--dim); font-size: 13px; }
+.legend b { color: var(--text); font-weight: 600; }
+
+.swatch { display: inline-block; width: 28px; height: 14px; border-radius: 3px; vertical-align: -2px; margin-right: 6px; border: 1px solid #3b4252; background: #2a3140; }
+.swatch.s { background: #2d5a8c; border-color: var(--accent); }
+.swatch.p { background: #27604a; }
+.swatch.w { border-color: var(--warn); }
+.swatch.e { background: #5a2a30; border-color: var(--err); }
+.swatch.d { border-style: dashed; border-color: var(--dim); }
+@media (max-width: 560px) {
+  td:first-child { width: auto; white-space: normal; }
+  th:nth-child(1), td:nth-child(1) { padding-right: 4px; }
+  .map section { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>字幕編輯器 使用說明</h1>
+<p class="lead">在瀏覽器裡一邊播自己的影片、一邊看字幕疊在畫面上，改字、對軸、拆併列，改完存回 <code>content/videos/&lt;ID&gt;.md</code>，也能匯出 ASS／SRT。只在你自己的電腦上跑，不會被部署到網站。</p>
+
+<nav aria-label="章節">
+  <a href="#start">開始</a>
+  <a href="#screen">畫面</a>
+  <a href="#flow">一邊看一邊改</a>
+  <a href="#keys">快捷鍵</a>
+  <a href="#timeline">時間軸</a>
+  <a href="#marks">紅黃標示</a>
+  <a href="#save">存檔與匯出</a>
+  <a href="#notes">注意事項</a>
+</nav>
+
+<h2 id="start">開始</h2>
+<ol class="steps">
+  <li><b>啟動</b>雙擊專案根目錄的 <code>edit_subs.bat</code>（或在終端機跑 <code>npm run editor</code>）。瀏覽器會自動開 <code>http://localhost:3300</code>；3300 被占用時會往後找空的 port，終端機視窗會印實際網址。要直接開某支影片就在後面加 ID：<code>edit_subs.bat okctzi0u47Y</code>。用完關掉那個黑色視窗就停了。</li>
+  <li><b>選影片稿</b>左上角的下拉選單列出 <code>content/videos/</code> 裡的每一支，選到哪支就載入哪支。網址後面的 <code>#ID</code> 會跟著變，下次開同一個網址就是那支；它也會記得你上次開哪支。</li>
+  <li><b>載入影片檔</b>按「選影片檔」，或直接把影片檔拖到左邊黑色的畫面上。影片只在瀏覽器裡播，不會傳到任何地方。瀏覽器播不了的格式（有些 mkv、HEVC）請換 mp4 或 webm；沒有影片也能改字、改時間，字幕預覽會跟著時間軸的位置走。</li>
+</ol>
+
+<h2 id="screen">畫面</h2>
+<div class="map" aria-label="畫面格局示意">
+  <div><b>上方工具列</b>　影片稿選單・選影片檔・重新載入｜儲存・復原・重做｜切開・併下一列｜平移（秒數、範圍、套用）｜匯出 ASS／ASS（原案配色）／SRT／SRT（帶色）</div>
+  <section>
+    <div class="col">
+      <div><b>影片＋字幕預覽</b><br>字幕疊在畫面下方，樣式跟匯出的 ASS 一致</div>
+      <div><b>播放控制</b>　播放・時間・速度・音量・跟隨播放</div>
+    </div>
+    <div><b>字幕列表</b><br>起・訖・字幕・字數，點一列就跳到它的起點，欄位都可以直接改</div>
+  </section>
+  <div class="tl"><b>時間軸</b>
+    <span class="blk" style="width:14%"></span><span class="blk s" style="width:22%"></span><span class="blk w" style="width:18%"></span><span class="blk e" style="width:10%"></span><span class="blk" style="width:16%"></span>
+  </div>
+  <div><b>狀態列</b>　已存／未存・列數・錯誤數・警告數｜「下一個問題（F8）」</div>
+</div>
+<ul class="legend">
+  <li><b>已存／未存</b>：有沒有還沒寫回 md 的修改。</li>
+  <li><b>錯誤</b>：紅色的列，有就不能存。</li>
+  <li><b>警告</b>：黃色的列，只提醒，可以存。</li>
+  <li><b>跟隨播放</b>：勾著的時候，播放到哪列，列表和時間軸就捲到哪列。</li>
+</ul>
+
+<h2 id="flow">一邊看一邊改</h2>
+<p>最順的用法是影片播著，手不離鍵盤。</p>
+<ol class="steps">
+  <li><b>播放，看到不對的地方按 <kbd>Space</kbd> 暫停</b>字幕太早、太晚、字有誤，都先停在那一格。要細看就用 <kbd>←</kbd> <kbd>→</kbd> 走 1 秒、加 <kbd>Shift</kbd> 走 0.1 秒。</li>
+  <li><b>選到那一列</b>點列表那一列，或用 <kbd>↑</kbd> <kbd>↓</kbd> 換列（會順便跳到那列的起點）。選到的列是藍色。</li>
+  <li><b>對時間</b>字幕該出現的瞬間按 <kbd>[</kbd> 把這列的起點設成現在；該消失的瞬間按 <kbd>]</kbd> 設訖點。只差一點點就用 <kbd>Q</kbd> <kbd>W</kbd>（起點）、<kbd>E</kbd> <kbd>R</kbd>（訖點）各 ±0.1 秒，<kbd>Z</kbd> <kbd>X</kbd> 整列一起移。</li>
+  <li><b>改字</b>在列表的字幕欄直接打。<kbd>Enter</kbd> 跳到下一列的字幕欄，<kbd>Esc</kbd> 離開輸入框回到快捷鍵模式。</li>
+  <li><b>一列太長就拆</b>播放位置停在要切的那一刻按 <kbd>S</kbd>；或在字幕欄把游標放在要切的字之間按 <kbd>Ctrl</kbd>+<kbd>Enter</kbd>。</li>
+  <li><b>存檔</b><kbd>Ctrl</kbd>+<kbd>S</kbd>。看狀態列變成「已存」。要跑完整檢查再用 <code>npm run validate:content</code>。</li>
+</ol>
+<div class="note">所有動作都能 <kbd>Ctrl</kbd>+<kbd>Z</kbd> 復原（至少 100 步），<kbd>Ctrl</kbd>+<kbd>Y</kbd> 重做。1.5 秒內連續改同一處（打字、連按微調鍵、拖同一個方塊）會合成一步。</div>
+
+<h2 id="keys">快捷鍵</h2>
+<p class="dim">焦點在輸入框裡時，下面這些單鍵不會作用（不然打字會觸發）；按 <kbd>Esc</kbd> 離開輸入框就恢復。<kbd>Ctrl</kbd>+<kbd>S</kbd> 不受影響，任何時候都能存。</p>
+
+<h3>播放與選列</h3>
+<table>
+  <tr><th>按鍵</th><th>作用</th></tr>
+  <tr><td><kbd>Space</kbd></td><td>播放／暫停</td></tr>
+  <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>後退／前進 1 秒；加 <kbd>Shift</kbd> 為 0.1 秒</td></tr>
+  <tr><td><kbd>↑</kbd> <kbd>↓</kbd></td><td>選上一列／下一列，並跳到它的起點；加 <kbd>Shift</kbd> 往上下擴選多列</td></tr>
+  <tr><td><kbd>F8</kbd></td><td>跳到下一個有紅或黃標示的列</td></tr>
+  <tr><td><kbd>-</kbd> <kbd>=</kbd></td><td>縮小／放大時間軸</td></tr>
+</table>
+
+<h3>對軸（作用在目前選到的那一列）</h3>
+<table>
+  <tr><th>按鍵</th><th>作用</th></tr>
+  <tr><td><kbd>[</kbd> <kbd>]</kbd></td><td>把起點／訖點設成現在的播放位置</td></tr>
+  <tr><td><kbd>Q</kbd> <kbd>W</kbd></td><td>起點 −0.1／+0.1 秒</td></tr>
+  <tr><td><kbd>E</kbd> <kbd>R</kbd></td><td>訖點 −0.1／+0.1 秒</td></tr>
+  <tr><td><kbd>Z</kbd> <kbd>X</kbd></td><td>整列（起和訖一起）−0.1／+0.1 秒</td></tr>
+  <tr><td><kbd>S</kbd></td><td>在播放位置把這列切成兩列，字依時間比例分配；分得不準就改用 <kbd>Ctrl</kbd>+<kbd>Enter</kbd></td></tr>
+  <tr><td><kbd>M</kbd></td><td>併下一列：起點取前者、訖點取後者。先用 <kbd>Shift</kbd>+<kbd>↓</kbd> 選好幾列，就把選到的全部併成一列</td></tr>
+</table>
+<div class="note">動了之後會和前後列的時間打架（例如訖點越過下一列的起點）時，那一下不會生效，畫面下方會跳提示。起點／訖點和前後列剛好相接（差不到 0.05 秒）時，相接的那一邊會跟著動，不會留縫。</div>
+
+<h3>存檔與復原</h3>
+<table>
+  <tr><th>按鍵</th><th>作用</th></tr>
+  <tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>存回 md</td></tr>
+  <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td><td>復原</td></tr>
+  <tr><td><kbd>Ctrl</kbd>+<kbd>Y</kbd> 或 <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd></td><td>重做</td></tr>
+</table>
+
+<h3>在輸入框裡</h3>
+<table>
+  <tr><th>按鍵</th><th>作用</th></tr>
+  <tr><td><kbd>Esc</kbd></td><td>離開輸入框，回到上面的快捷鍵模式</td></tr>
+  <tr><td><kbd>Enter</kbd>（字幕欄）</td><td>跳到下一列的字幕欄</td></tr>
+  <tr><td><kbd>Ctrl</kbd>+<kbd>Enter</kbd>（字幕欄）</td><td>在游標處切成兩列，游標會落到新那列的開頭。游標要在字中間；切的時間用播放位置（播放位置在這列裡的話），否則依游標位置估</td></tr>
+  <tr><td><kbd>↑</kbd> <kbd>↓</kbd>（起、訖欄）</td><td>時間 +0.1／−0.1 秒；加 <kbd>Shift</kbd> 為 ±1 秒</td></tr>
+</table>
+<p>起、訖欄可以直接打：<code>1:23.4</code>、<code>83.4</code>、<code>01:02:03.5</code> 都行。訖欄清空代表這列不寫訖點（灰字顯示預估的訖點），打錯會提示寫法。</p>
+
+<h3>工具列的「平移」</h3>
+<p>在秒數欄填 <code>0.5</code>（往後）或 <code>-0.5</code>（往前），選範圍後按「套用」：</p>
+<table>
+  <tr><th>範圍</th><th>平移的列</th></tr>
+  <tr><td>全部</td><td>整支影片的每一列，常用在整段字幕和影片差一個固定秒數</td></tr>
+  <tr><td>選取的列</td><td>目前選到的那一列，或 <kbd>Shift</kbd> 擴選的那幾列</td></tr>
+  <tr><td>從這列往後</td><td>目前選到的那列和它之後的全部，常用在中間插了一段、後面都偏掉</td></tr>
+</table>
+<p class="dim">平移不會讓時間低於 0；套用後一樣可以 <kbd>Ctrl</kbd>+<kbd>Z</kbd> 復原。</p>
+
+<h2 id="timeline">時間軸（畫面最下面）</h2>
+<p>每一列是一個方塊，可以直接用滑鼠拖。</p>
+<table>
+  <tr><th>操作</th><th>作用</th></tr>
+  <tr><td>拖方塊中段</td><td>整列平移（鄰列只在被蓋到時才會被修剪）</td></tr>
+  <tr><td>拖方塊左右兩端</td><td>改起點／訖點；剛好相接的鄰列一起動</td></tr>
+  <tr><td>點方塊</td><td>選那一列並跳到它的起點</td></tr>
+  <tr><td>點或拖空白處</td><td>把播放位置放到那裡（紅線就是播放位置）</td></tr>
+  <tr><td>滾輪</td><td>左右捲動時間軸</td></tr>
+  <tr><td><kbd>Ctrl</kbd>+滾輪</td><td>以滑鼠位置為中心縮放（<kbd>-</kbd> <kbd>=</kbd> 也能縮放）</td></tr>
+</table>
+<p class="dim">時間軸上方的刻度是這一段的時間；一小時以上的影片也一樣，只畫看得到的範圍所以不卡。</p>
+
+<h2 id="marks">紅黃標示</h2>
+<p>同一件事在列表和時間軸上長得不一樣（左邊的小色塊是它在時間軸上的樣子）：</p>
+<table>
+  <tr><th>意思</th><th>列表裡</th><th>時間軸上</th></tr>
+  <tr><td><span class="swatch s"></span>選取中</td><td>整列藍底</td><td>藍色方塊</td></tr>
+  <tr><td><span class="swatch p"></span>正在播</td><td>最左邊一條綠色細線</td><td>綠色方塊</td></tr>
+  <tr><td><span class="swatch e"></span><b>錯誤</b>，擋存檔</td><td>起、訖、字幕框變紅框，時間變紅字</td><td>偏紅的方塊、紅框</td></tr>
+  <tr><td><span class="swatch w"></span>警告，只提醒</td><td>右邊的字數變黃色粗體</td><td>黃框</td></tr>
+  <tr><td><span class="swatch d"></span>沒寫訖點</td><td>訖欄空白，灰字顯示預估值</td><td>虛線框，長度是預估的</td></tr>
+</table>
+<p>錯誤有四種：字是空的、訖不晚於起、起點早於上一列、訖點晚於下一列的起點。警告有兩種：超過 12 字（標點不算）、停留太短來不及讀。</p>
+<p>狀態列的「下一個問題（F8）」會依序帶你看每個紅或黃的列。紅色全部清掉才能存；黃色是網站的字幕規則（一列最多 12 字、至少要停留夠久），不一定要全部消掉，看過覺得沒問題就留著。</p>
+
+<h2 id="save">存檔與匯出</h2>
+<h3>存回 md</h3>
+<ul>
+  <li>只有改過的列會被重寫成 <code>[起-訖] 字</code>；沒動的行、檔頭、<code>colors:</code>、空行、註解都原封不動，換行格式（CRLF／LF）也保留。</li>
+  <li>存之前會檢查一次，有紅色的列就拒絕；存之後伺服器再跑一次 <code>validate:content</code>，沒過會自動還原檔案並告訴你原因。</li>
+  <li>如果你開著編輯器的時候，md 在別處被改過（例如另一個視窗在跑精修），存檔會被拒絕，避免蓋掉那邊的修改。這時按「重新載入」會拿到最新的檔案，但還沒存的修改會丟掉，所以先想想要不要把這邊的改動手動抄一下。</li>
+  <li>切換影片稿、重新載入、關頁面時，如果有還沒存的修改，都會先問你。</li>
+  <li class="dim">存檔只改本機檔案。要讓網站更新，還要自己 commit 和 push。</li>
+</ul>
+
+<h3>匯出（四顆按鈕）</h3>
+<p>匯出的是畫面上現在的內容，包含還沒存檔的修改。檔案由瀏覽器下載，檔名用影片的 ID。</p>
+<table>
+  <tr><th>按鈕</th><th>用途</th></tr>
+  <tr><td>匯出 ASS<br><span class="dim mono">&lt;ID&gt;.ass</span></td><td>給自己的影片播放器或壓字幕用。標點會先濾掉（和網站上疊在影片上的字幕一樣），名字用主色上色。以 1920×1080 為基準，字型微軟正黑體。</td></tr>
+  <tr><td>ASS（原案配色）<br><span class="dim mono">&lt;ID&gt;.orig-colors.ass</span></td><td>同上，名字多一圈輔色外框（沒在 md 檔頭寫 <code>sub</code> 的名字，也會依主色對照補上輔色）。</td></tr>
+  <tr><td>SRT<br><span class="dim mono">&lt;ID&gt;.srt</span></td><td>純文字，標點濾成空格、沒有顏色，UTF-8、LF 換行、沒有 BOM。給 YouTube 上傳 CC 字幕之類只收 SRT 的地方。</td></tr>
+  <tr><td>SRT（帶色）<br><span class="dim mono">&lt;ID&gt;.color.srt</span></td><td>名字用 <code>&lt;font color&gt;</code> 標籤上主色。只有部分播放器吃這個標籤，不吃的會把標籤原樣顯示出來；不確定就用上面那顆純 SRT。</td></tr>
+</table>
+<div class="note warn">沒寫訖點的列，匯出時用預估的訖點。要讓每一列的停留時間都由你決定，先把訖欄補齊再匯出。</div>
+
+<h2 id="notes">注意事項</h2>
+<ul>
+  <li><b>時間精度 0.1 秒。</b>md 本來就只有一位小數。不滿 1 小時寫 <code>mm:ss.d</code>，滿 1 小時寫 <code>hh:mm:ss.d</code>，和 <code>retime-subtitles.mjs</code> 的寫法一致。</li>
+  <li><b>只在本機。</b>伺服器只綁 127.0.0.1，同一個區網的別台電腦連不進來；也不接受 11 碼 YouTube ID 以外的檔名，不會讀寫其他檔案。</li>
+  <li><b>沒有波形。</b>第一版先不做，需要的話可以之後加在時間軸方塊下面。</li>
+  <li><b>編輯器不改 <code>colors:</code>。</b>人名顏色的設定還是直接改 md 檔頭。</li>
+  <li><b>預覽跟網站是同一份規則。</b>標點、補引號、名字上色和停留時間都共用 <code>src/lib/subtitle.ts</code>，所以預覽看到的就是上線後的樣子。</li>
+  <li><b>程式有改動時</b>跑 <code>npm run editor:check</code> 確認讀寫、驗證和匯出都沒壞。程式碼在 <code>tools/subtitle-editor/</code>，設計文件是 <code>docs/superpowers/specs/2026-10-27-subtitle-editor-design.md</code>。</li>
+</ul>
+
+</div>
+</body>
+</html>

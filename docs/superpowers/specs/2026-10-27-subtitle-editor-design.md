@@ -26,7 +26,9 @@ edit_subs.bat                      雙擊啟動：node tools/subtitle-editor/ser
 tools/subtitle-editor/
   server.mjs                       本機小伺服器（只綁 127.0.0.1，port 3300）
   md.mjs                           md 解析與寫回（保留所有非字幕行與各行原本的換行）
-  export-ass.mjs                   ASS／SRT 產生（由 scratchpad 的 export-subs.mjs 整理而來）
+  rows.mjs                         列的純函式：時間格式、驗證、平移／拆列／合併（瀏覽器、伺服器、check 共用）
+  export-ass.mjs                   ASS／SRT 產生（沒有 import，字幕邏輯由呼叫端傳入）
+  uma-subs.json                    主色 → 輔色對照，給「原案配色」匯出用
   index.html                       介面（單檔，內含 CSS 與 JS，不用打包）
   check.mjs                        檢查腳本（npm run editor:check）
 ```
@@ -41,13 +43,14 @@ tools/subtitle-editor/
 | `GET /api/videos` | 列出 `content/videos/*.md` 的 ID、標題 |
 | `GET /api/video/:id` | 回傳解析後的列（起、訖、字）、`colors`、檔案雜湊 |
 | `PUT /api/video/:id` | 收整份列資料，驗證後寫回 md（原子寫入）；雜湊對不上就拒絕 |
-| `GET /api/video/:id/ass?full=1`、`/srt` | 匯出檔下載（`full=1` 是主色＋輔色外框的原案配色） |
-| `GET /lib/subtitle.js` | 共用的字幕邏輯 |
+| `GET /lib/subtitle.js`、`/rows.js`、`/export-ass.js`、`/uma-subs.json` | 共用的字幕邏輯與匯出模組，給瀏覽器載入 |
+
+匯出（ASS、原案配色 ASS、SRT、帶色 SRT）在瀏覽器端用 `/export-ass.js` 與 `/lib/subtitle.js` 產生，所以匯出的是畫面上的列，包含還沒存檔的編輯；伺服器沒有匯出路由。
 
 ## md 寫回規則
 
 - 逐行處理：符合字幕行格式 `[起]` 或 `[起-訖] 字` 的才可能被改；檔頭、`colors:`、標題、空行、註解原樣保留，每行保留原本的 CRLF 或 LF。
-- 沒被改過的字幕行原樣輸出；被改過的行才重新格式化：一律 `[起-訖] 字`，時間 100 分鐘內寫 `mm:ss.d`，超過寫 `hh:mm:ss.d`，精度 0.1 秒。
+- 沒被改過的字幕行原樣輸出；被改過的行才重新格式化：一律 `[起-訖] 字`，時間不滿 1 小時寫 `mm:ss.d`，滿 1 小時寫 `hh:mm:ss.d`（與 `retime-subtitles.mjs` 的 `stamp` 和現有的稿相同），精度 0.1 秒。
 - 拆列、合併會新增或刪除字幕行；其餘行的相對位置不動。
 - 載入時記錄檔案內容雜湊，寫回前比對，磁碟上的檔案被別處改過就拒絕覆蓋並提示重新載入。
 - 用暫存檔再改名的方式寫入，避免寫到一半損毀。還原靠 git。
@@ -94,13 +97,13 @@ tools/subtitle-editor/
 ## 測試
 
 `check.mjs`（Node，不用測試框架，壞了就丟錯、結束碼非 0）：
-- 時間格式轉換（含超過 100 分鐘）來回一致。
+- 時間格式轉換（含滿 1 小時）來回一致。
 - md 往返：不改任何東西讀入再寫出，與原檔逐位元組相同（含混合 CRLF／LF）。
 - 只改一列後寫出，與原檔只差那一行。
 - 平移、拆列、合併、復原重做的結果。
 - 驗證規則：倒退、訖不晚於起、訖晚於下一列起點、超過 12 字。
-- 匯出的 ASS／SRT 與既有腳本輸出一致（標點、上色、時間）。
-- 用 `okctzi0u47Y.md`（784 列）跑一次往返與匯出。
+- 匯出的 ASS／SRT：標點濾掉、輔色外框、列數、SRT 無 BOM 與 LF。
+- 對 `content/videos/` 底下每一支影片跑一次往返與匯出，並確認編輯器不判定任何錯誤。
 
 介面部分用瀏覽器實際載入檢查：載入、播放同步高亮、拖曳時間軸、存檔，並依專案習慣在宣告完成前跑視覺對齊的量測。
 
