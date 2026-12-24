@@ -54,3 +54,7 @@ next-env.d.ts
 
 # lyrics for local reference only (public repo)
 /docs/glossary/lyrics/
+
+# 工作檔：日文自動字幕（只限根目錄）、編輯器匯出與校正稿
+/*.ja-orig.json3
+/exports/
