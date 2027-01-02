@@ -12,6 +12,7 @@ const ID = /(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|(?:embed|v)\/))([a
 
 const errors = [];
 const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith(".md")) : [];
+if (files.length === 0) errors.push("content/videos/ 沒有任何影片檔案");
 
 for (const file of files) {
   const fail = (msg) => errors.push(`${file}: ${msg}`);

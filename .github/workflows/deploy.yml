@@ -15,24 +15,33 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build:
+  check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 20
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
       - uses: actions/configure-pages@v5
-      # prebuild 會先跑 validate:content；GITHUB_ACTIONS 讓 next.config.ts 輸出成 out/ 靜態站
       - run: npm ci
-      - run: npm run build
+      - name: Lint & Typecheck
+        run: |
+          npm run lint
+          npm run typecheck
+      # prebuild 會先跑 validate:content；GITHUB_ACTIONS 讓 next.config.ts 輸出成 out/ 靜態站
+      - name: Build static site
+        run: npm run build
+      - name: Run pre-deploy site checks
+        run: python3 scripts/check_site.py --check-git
       - uses: actions/upload-pages-artifact@v3
         with:
           path: out
 
   deploy:
-    needs: build
+    needs: check
     runs-on: ubuntu-latest
     environment:
       name: github-pages

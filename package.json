@@ -20,6 +20,7 @@
     "subtitles:check": "node scripts/check-subtitle.mjs",
     "editor": "node tools/subtitle-editor/server.mjs --open",
     "editor:check": "node tools/subtitle-editor/check.mjs",
+    "check:site": "python3 scripts/check_site.py --check-git",
     "verify": "npm run lint && npm run typecheck && npm run build"
   },
   "dependencies": {
